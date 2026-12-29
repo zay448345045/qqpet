@@ -86,7 +86,10 @@ window.fetch = (input, init) => {
     if (to) setTimeout(() => jump?.(to))
     return Promise.resolve(new Response(null, { status: 404 }))
   }
-  if (!url.includes(GONE)) return fetchNet(input, init)
+  if (!url.includes(GONE)) {
+    const fixed = patchUrl(url)
+    return fetchNet(fixed === url ? input : fixed, init)
+  }
   setTimeout(() => visit(url))
   return Promise.resolve(new Response(null, { status: 404 }))
 }
@@ -204,6 +207,75 @@ interface Nav {
 
 let nav: Nav | null = null
 const navs: Record<number, Nav> = {}
+
+/**
+ * The dump ships no `bg_Vxx` tile folder for a handful of scenes (瓦里步行街 4/28、企鹅镇 6): the Flash loader dies on
+ * the first `bg_Vxx/r_c.jpg` it cannot load and the bar stops at 77% on "正在加载元素". Borrow a painted grid from a
+ * scene that has one, keeping the requested file name, so the ground layer finishes and the maps stay walkable.
+ */
+const BG_STANDINS = ['Data/res/scene/3/bg_V2/', 'Data/res/scene/5/bg_V2/']
+/** missing tile folder (lower case) → folder that stands in for it */
+const standIns = new Map<string, string>()
+const patched = new Set<number>()
+let standInDir: string | null | undefined
+
+function probe(src: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    const img = new Image()
+    img.onload = () => resolve(true)
+    img.onerror = () => resolve(false)
+    img.src = src
+  })
+}
+
+async function standIn(): Promise<string | null> {
+  if (standInDir !== undefined) return standInDir
+  standInDir = null
+  for (const dir of BG_STANDINS) {
+    if (!(await probe(BASE + dir + '0_0.jpg'))) continue
+    standInDir = dir
+    break
+  }
+  return standInDir
+}
+
+/** Point `scene`'s missing background folder at `standIn()`; runs before ChangeScene makes the SWF ask for tiles. */
+async function patchScene(scene: number): Promise<void> {
+  if (patched.has(scene)) return
+  patched.add(scene)
+  try {
+    const text = await (await fetch(`${BASE}${file(RES.SceneConfigure, scene, 'Config.xml')}`)).text()
+    const bg = text.match(/<Background[\s\S]*?<Path value="([^"]+)"/)
+    const dir = bg?.[1]?.replace(/\\/g, '/').replace(/\/*$/, '/')
+    if (!dir) return
+    if (await probe(BASE + dir + '0_0.jpg')) return
+    const alt = await standIn()
+    if (alt && alt.toLowerCase() !== dir.toLowerCase()) standIns.set(dir.toLowerCase(), alt)
+  } catch {
+    // 场景配置都读不到时不做替换，交给 SWF 自己的出错分支。
+  }
+}
+
+function patchPath(path: string): string {
+  const low = path.toLowerCase()
+  for (const [from, to] of standIns) if (low.startsWith(from)) return to + path.slice(from.length)
+  return path
+}
+
+/** Same rewrite for anything the SWF loads itself (the host fetch wrapper runs before `standIns` is filled). */
+function patchUrl(url: string): string {
+  try {
+    const low = url.toLowerCase()
+    for (const [from, to] of standIns) {
+      const at = low.indexOf(from)
+      if (at >= 0) return url.slice(0, at) + to + url.slice(at + from.length)
+    }
+  } catch {
+    // 模块初始化早于 standIns 时保持原样。
+  }
+  return url
+}
+
 let pending: [number, string][] = []
 let resFlush = 0
 let busy = false
@@ -564,6 +636,7 @@ async function populate(): Promise<void> {
 /** SceneView.reset() zeroes the world size, so MPetInit/SetMPetPos must land before ChangeScene sets it again. */
 async function enter(next = spot): Promise<void> {
   spot = clamp(next)
+  await patchScene(spot.scene)
   await loadNav(spot.scene)
   if (nav) spot = { ...spot, ...snap(nav, spot.x, spot.y) }
   saveSpot(spot)
@@ -658,7 +731,7 @@ export function openCommunity(): void {
       return 1
     },
     GetRes: (id) => {
-      const path = (RES[String(id)] ?? String(id ?? '')).replace(/\\/g, '/')
+      const path = patchPath((RES[String(id)] ?? String(id ?? '')).replace(/\\/g, '/'))
       const n = ++task
       pending.push([n, path])
       kick()
