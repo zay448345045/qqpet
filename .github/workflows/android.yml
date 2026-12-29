@@ -10,6 +10,8 @@ on:
 
 jobs:
   android:
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -26,7 +28,6 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
       - run: npm ci
-      - run: npm version "${GITHUB_REF_NAME#v}" --no-git-tag-version --allow-same-version
       - run: npm run typecheck && npm run build:android-web
 #      - run: |
 #          : "${KEYSTORE_BASE64:?set the ANDROID_KEYSTORE_BASE64 secret}"
@@ -40,7 +41,10 @@ jobs:
 #          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
 #          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
 #          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-      - run: mkdir dist && mv android/app/build/outputs/apk/release/app-debug.apk "dist/QQPet-${GITHUB_REF_NAME#v}.apk"
+      - run: |
+          version=$(node -p "require('./package.json').version")
+          mkdir dist
+          mv android/app/build/outputs/apk/debug/app-debug.apk "dist/QQPet-${version}.apk"
         
 #      - uses: actions/upload-artifact@v4
 #        with:
@@ -49,20 +53,16 @@ jobs:
       - uses: softprops/action-gh-release@v3
         with:
           tag_name: build-${{ github.run_number }}
+          target_commitish: ${{ inputs.branch }}
           name: "Nightly Build#${{ github.run_number }}"
           prerelease: true
-          overwrite: true
+          overwrite_files: true
           body: |
             ### 构建信息
             - **安卓壳分支**: `${{ github.event.inputs.branch }}`
             - **子模块分支**: `easy`
-            - **构建时间**: ${{ github.event.repository.updated_at }}
+            - **构建时间**: ${{ github.run_started_at }}
             Commit: ${{ github.sha }}
-          body_path: notes.md
-          files: **/*.apk
-          # Tags with a hyphen (v0.7.0-beta.1) are pre-releases and never become "latest", so Lite first-run downloads skip them.
-#          prerelease: ${{ contains(github.ref_name, '-') }}
-          make_latest: ${{ !contains(github.ref_name, '-') }}
+          files: dist/*.apk
+          fail_on_unmatched_files: true
           draft: true
-    env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
