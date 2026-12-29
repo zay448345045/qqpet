@@ -1,4 +1,5 @@
 import type { CalendarDay } from '../../shared/ipc'
+import { gameGod, rewardScale } from '../dev'
 import { parseGood, type Good } from './data/goods'
 import { give } from './items'
 import { loot } from './loot'
@@ -139,7 +140,9 @@ export function count(obj: Counter): number {
 }
 
 export function addCount(obj: Exclude<Counter, 'Travel2'>, n = 1): void {
-  progress.doNums[obj] = count(obj) + n
+  // 开发者模式：任务/成就一次计满
+  const step = gameGod() ? n * rewardScale() : n
+  progress.doNums[obj] = count(obj) + step
   store()
 }
 

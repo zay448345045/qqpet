@@ -1,3 +1,4 @@
+import { gameGod } from '../dev'
 import { parseGood, type Good } from './data/goods'
 import POOLS from './data/pool.json'
 
@@ -5,6 +6,8 @@ import POOLS from './data/pool.json'
 const WEIGHTS = [0.02, 0.25, 0.75]
 
 function draw(pool: number | null): string {
+  // 开发者模式：一切抽取直接落最高价值池
+  if (gameGod()) pool = 0
   if (pool === null) {
     let r = Math.random()
     pool = WEIGHTS.findIndex((w) => (r -= w) <= 0)

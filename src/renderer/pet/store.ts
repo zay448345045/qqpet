@@ -4,6 +4,7 @@ import { petSizeFor } from '../../shared/layout'
 import { goodOf, type TimedType } from './data/goods'
 import { levelOf, stageOf, type Stage } from './level'
 import type { Mood } from './router'
+import { gameGod } from '../dev'
 import { touch } from '../ui/dom'
 import { pageZoom, viewportSize } from '../ui/viewport'
 
@@ -144,6 +145,8 @@ export const setDeskGame = (name: string): void => {
 
 /** 0 (fresh) and up; drives random illness and health loss. */
 export function fatigue(): number {
+  // 开发者模式：永不疲劳，所有受疲劳限制的活动/学习/打工不再打折
+  if (gameGod()) return 0
   const c = save.petComputedlInfo
   const m = info.mood / c.moodMax
   const cl = info.clean / c.cleanMax
@@ -158,6 +161,8 @@ export function fatigue(): number {
 
 /** 0..20: VIP flags, charm and intelligence help; fatigue hurts. */
 export function luck(): number {
+  // 开发者模式：运气拉满，一切概率判定走最好分支
+  if (gameGod()) return 20
   let l = 1 + (info.pinkDiamond ? info.PDiamondLevel * 2 : 0) + (info.sweetHeart ? 2 : 0)
   l += [500, 5000, 50000].filter((v) => info.charm > v).length + [800, 8000, 80000].filter((v) => info.intel > v).length
   return Math.min(Math.max(0, l - (fatigue() >> 1)), 20)

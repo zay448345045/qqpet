@@ -117,7 +117,7 @@ export function devSection(redraw: () => void): HTMLElement[] {
   out.push(
     h3('调试开关'),
     row(
-      toggle('小游戏不死（岛屿战斗、钓鱼、Flash 小游戏必胜/满分）', devFlag('gameGod'), () => {
+      toggle('全模块无敌（小游戏/岛屿/钓鱼必胜、疲劳清零、运气拉满、任务计满、抽奖必出、农场满产、考试直通）', devFlag('gameGod'), () => {
         setDevFlag('gameGod', !devFlag('gameGod'))
         redraw()
       }),
@@ -312,7 +312,7 @@ export function devSection(redraw: () => void): HTMLElement[] {
 
   out.push(
     h3('Flash 小游戏'),
-    note('以下为全部 Flash 小游戏：「小游戏不死/满分」开启后，内置 6 个小游戏心情条恒满、结算奖励满额；丢丢乐奖励同步放大；游戏库 101 个 Flash 游戏享受奖励×100 与每日 60 分钟上限解除。'),
+    note('以下为全部 Flash 小游戏：「全模块无敌」开启后，内置 6 个小游戏心情条恒满、结算奖励满额，且窗口内出现「通关」按钮可一键满分结算；丢丢乐奖励同步放大；游戏库 101 个 Flash 游戏享受奖励×100 与每日 60 分钟上限解除。SWF 自身的操作失败画面属于 Flash 内部逻辑，宿主不做字节码改写，请用「通关」按钮直接结算。'),
     row(...SMALL_GAMES.map((g) => btn(g.name, () => {
       playSmallGame(g)
       say(`[host]，开始${g.name}啦~`)

@@ -1,3 +1,4 @@
+import { gameGod, rewardScale } from '../dev'
 import type { StudyInfo } from '../../shared/save'
 import { openEmail } from '../ui/email'
 import { openExam } from '../ui/exam'
@@ -111,7 +112,7 @@ const workTask = (g: Good): Task => ({
   key: 'work',
   minutes: g.useTime!,
   end: () => {
-    earnYb(g.yb!)
+    earnYb(g.yb! * rewardScale())
     apply(g)
     addCount('Work')
     speak({ c: 'state', s: 'overWork', now: true }, 'speak')
@@ -168,7 +169,7 @@ function studyTask(g: Good): Task {
     key: 'study',
     minutes,
     // A clever pet may be let out of the last five minutes.
-    early: (done) => done > minutes - 5 && rand(0, Math.max(200, 3000 - info.intel / 10)) <= 10,
+    early: (done) => gameGod() || (done > minutes - 5 && rand(0, Math.max(200, 3000 - info.intel / 10)) <= 10),
     end: (early) => {
       if (lessonCounts(lessons(g), g.classNum!)) learn(subjectOf(g))
       apply(g)

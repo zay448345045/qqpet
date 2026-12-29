@@ -222,7 +222,7 @@ export function playSmallGame(g: (typeof SMALL_GAMES)[number]): void {
   if (root || playingDesk()) return
   const st = stage()
   if (st === 'Egg') return speak({ s: '[host]，我还是个蛋呢，等破壳了再陪你玩~', now: true }, 'speak')
-  if (busy()) return speak({ s: '[host]，我正忙着呢，忙完再陪你玩~', now: true }, 'speak')
+  if (busy() && !gameGod()) return speak({ s: '[host]，我正忙着呢，忙完再陪你玩~', now: true }, 'speak')
   dir = g.dir
   setDeskGame(g.dir)
   const pet = document.getElementById('pet')!
@@ -234,4 +234,14 @@ export function playSmallGame(g: (typeof SMALL_GAMES)[number]): void {
   const variant = `1${g.kidOnly || st !== 'Adult' ? 0 : 2}${info.sex === 'GG' ? 2 : 3}`
   root = open('main', null, `main_${variant}.swf`, Math.round(r.left + (r.width - MAIN) / 2), Math.round(r.bottom - MAIN), MAIN, MAIN)
   root.box.append(button('quit', () => destroy(root!)))
+  // 小游戏无敌：开发者模式下不必真玩，一键直接按满分结算关窗。
+  if (gameGod())
+    root.box.append(
+      button('godwin', () => {
+        const w = root
+        if (!w) return
+        for (let i = 0; i < 10; i++) reward(w)
+        destroy(w)
+      }, '通关'),
+    )
 }

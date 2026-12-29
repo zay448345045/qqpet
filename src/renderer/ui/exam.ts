@@ -1,3 +1,4 @@
+import { gameGod } from '../dev'
 import EXAM from '../pet/data/exam.json'
 import { openFrame } from './box'
 import './css/exam.css'
@@ -17,6 +18,8 @@ let open: HTMLElement | undefined
 
 /** The promotion exam of study topic `topic`: three random questions of its bank, all must be right. */
 export function openExam(topic: string, pass: () => void): void {
+  // 开发者模式：入学/升学考试直接通过
+  if (gameGod()) return pass()
   const bank = EXAM[topic as keyof typeof EXAM] as (typeof EXAM)[keyof typeof EXAM] | undefined
   if (open?.isConnected || !bank?.length) return
   // The bank lists most answers first.

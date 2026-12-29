@@ -1,3 +1,4 @@
+import { gameGod, rewardScale } from '../dev'
 /**
  * Closed-farm auto actions for 贴心宝贝: harvest, water/weed/kill, clear wilted, plant.
  * Mirrors FarmlandControl.farmAll against saveJsonData.farm (no Farm.swf).
@@ -64,7 +65,7 @@ function ensureYield(land: Land, crops: Record<string, CropInfo>): number {
   if (land.yield !== undefined) return land.yield
   const c = crops[land.crop!]
   const base = c?.yield ?? 1
-  land.yield = Math.max(1, base - 3 + Math.floor(Math.random() * 6) - PEST_LOSS * pests(land))
+  land.yield = gameGod() ? Math.max(1, base * rewardScale()) : Math.max(1, base - 3 + Math.floor(Math.random() * 6) - PEST_LOSS * pests(land))
   return land.yield
 }
 
