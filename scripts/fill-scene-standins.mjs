@@ -28,13 +28,23 @@ function isPointer(file) {
 }
 
 let filled = 0
+let skipped = 0
 for (const { scene, folder, from } of STANDINS) {
   const src = resolve(dir(from), 'bg_V2')
-  if (!existsSync(src)) continue
+  if (!existsSync(src)) {
+    skipped += 1
+    console.log(`[scene ${scene}] ${folder}: skipped, no ${src}`)
+    continue
+  }
   const tiles = readdirSync(src).filter((name) => TILE.test(name))
-  if (tiles.length === 0) continue
+  if (tiles.length === 0) {
+    skipped += 1
+    console.log(`[scene ${scene}] ${folder}: skipped, no tiles in ${src}`)
+    continue
+  }
   if (isPointer(resolve(src, tiles[0]))) {
-    console.warn(`[scene ${scene}] ${folder}: skipped, ${tiles[0]} is still an LFS pointer (git lfs pull first)`)
+    skipped += 1
+    console.log(`[scene ${scene}] ${folder}: skipped, ${tiles[0]} is still an LFS pointer (git lfs pull first)`)
     continue
   }
   const dst = resolve(dir(scene), folder)
@@ -43,4 +53,9 @@ for (const { scene, folder, from } of STANDINS) {
   filled += tiles.length
   console.log(`[scene ${scene}] ${folder}: ${tiles.length} tiles borrowed from scene ${from}`)
 }
-console.log(`scene stand-ins: ${filled} tiles`)
+console.log(`scene stand-ins: ${filled} tiles copied, ${skipped} scene(s) skipped`)
+if (filled === 0) {
+  // Failing loudly beats shipping a build where 瓦里步行街 still dies at 77% on a missing tile.
+  console.error('scene stand-ins: nothing copied — check that resources/pet is pulled (git lfs pull)')
+  process.exit(1)
+}
