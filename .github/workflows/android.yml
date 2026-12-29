@@ -63,6 +63,7 @@ jobs:
             - **子模块分支**: `easy`
             - **构建时间**: ${{ github.run_started_at }}
             Commit: ${{ github.sha }}
-          files: dist/*.apk
+          files:  |
+                **/*.apk
           fail_on_unmatched_files: true
           draft: true
