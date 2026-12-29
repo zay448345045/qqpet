@@ -2,6 +2,7 @@ import { machine, speak } from '../pet/pet'
 import { busy, earnYb, info, petSize, playingDesk, refreshTray, save, setDeskGame, setInfo, setTray, stage } from '../pet/store'
 import { addCount } from '../pet/tasks'
 import './css/smallgame.css'
+import { gameGod, rewardScale } from '../dev'
 import { button } from './dom'
 
 /** Official `DiudiuleConfig.xml`. */
@@ -33,9 +34,12 @@ function land(tossed: boolean): void {
   if (playingDesk() !== 'diudiule') return
   machine.play({ a: 'normal' })
   if (!tossed) return
-  const mood = Math.min(55, save.petComputedlInfo.moodMax - info.mood)
+  // 开发者模式：落地奖励拉满心情并按倍率放大元宝。
+  const mood = gameGod()
+    ? Math.max(0, save.petComputedlInfo.moodMax - info.mood)
+    : Math.min(55, save.petComputedlInfo.moodMax - info.mood)
   setInfo('mood', info.mood + mood)
-  earnYb(1)
+  earnYb(1 * rewardScale())
 }
 
 function step(now: number): void {

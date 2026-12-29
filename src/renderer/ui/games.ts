@@ -1,3 +1,4 @@
+import { gameGod, god, rewardScale } from '../dev'
 import GAMES from '../pet/data/games.json'
 import { speak } from '../pet/pet'
 import { addInfo, earnYb, growthPerMinute, info, save, setInfo } from '../pet/store'
@@ -17,13 +18,15 @@ const DAY_MINUTES = 60
 window.qqpet.onGamePlayed((minutes) => {
   if (minutes < 1) return
   addCount('GameRound')
-  const m = Math.min(Math.floor(minutes), DAY_MINUTES - count('Game'))
+  // 开发者模式：解除每日 60 分钟上限，任意时长都照常结算。
+  const cap = god() || gameGod() ? Number.MAX_SAFE_INTEGER : DAY_MINUTES
+  const m = Math.min(Math.floor(minutes), cap - count('Game'))
   if (m <= 0) return speak({ s: '[host]，今天小游戏玩得够多啦，休息一下眼睛吧~', now: true }, 'speak')
   addCount('Game', m)
-  const got = earnYb(5 * m)
-  addInfo('growth', +(growthPerMinute() * m).toFixed(8))
-  setInfo('mood', Math.min(info.mood + 2 * m, save.petComputedlInfo.moodMax))
-  void floatMood(2 * m)
+  const got = earnYb(5 * m * rewardScale())
+  addInfo('growth', +(growthPerMinute() * m * rewardScale()).toFixed(8))
+  setInfo('mood', gameGod() ? save.petComputedlInfo.moodMax : Math.min(info.mood + 2 * m, save.petComputedlInfo.moodMax))
+  void floatMood(gameGod() ? save.petComputedlInfo.moodMax - info.mood : 2 * m)
   speak({ s: `[host]，陪我玩了${m}分钟小游戏，好开心！获得${got}元宝~`, now: true }, 'speak')
 })
 

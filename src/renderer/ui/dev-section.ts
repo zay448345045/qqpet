@@ -12,6 +12,10 @@ import { resetTasks } from '../pet/tasks'
 import { addSweetHeart, clearPinkDiamond, openPinkDiamond } from '../pet/vip'
 import { devFlag, god, setDevFlag, type DevKey } from '../dev'
 import { button, div, typeable } from './dom'
+import GAMES from '../pet/data/games.json'
+import { playDiudiule } from './diudiule'
+import { playSmallGame, SMALL_GAMES } from './smallgame'
+import { select } from './setup-sections'
 
 const h3 = (t: string): HTMLElement => div('sh3', t)
 const note = (t: string): HTMLElement => div('snote', t)
@@ -304,6 +308,42 @@ export function devSection(redraw: () => void): HTMLElement[] {
         redraw()
       }),
     ),
+  )
+
+  out.push(
+    h3('Flash 小游戏'),
+    note('以下为全部 Flash 小游戏：「小游戏不死/满分」开启后，内置 6 个小游戏心情条恒满、结算奖励满额；丢丢乐奖励同步放大；游戏库 101 个 Flash 游戏享受奖励×100 与每日 60 分钟上限解除。'),
+    row(...SMALL_GAMES.map((g) => btn(g.name, () => {
+      playSmallGame(g)
+      say(`[host]，开始${g.name}啦~`)
+    }))),
+    note('内置小游戏：猜动作 / 吹泡泡 / 跳绳 / 捉老鼠 / 颠球 / 下一百层（点上方按钮直接进入）'),
+    row(
+      btn('丢丢乐', () => {
+        playDiudiule()
+        say('[host]，开始丢丢乐啦~')
+      }),
+      btn('随机开一局', () => {
+        const all = GAMES.flatMap((c) => c.games.map((n) => `${c.dir}/${n}.swf`))
+        const pick = all[Math.floor(Math.random() * all.length)]
+        window.qqpet.openGame(pick)
+        say(`[host]，打开了 ${pick.replace(/^.*\//, '').replace(/\.swf$/, '')}~`)
+      }),
+    ),
+    row(select(
+      [
+        ['', '选择游戏库 Flash 游戏…'],
+        ...GAMES.flatMap((c) => c.games.map((n) => [`${c.dir}/${n}.swf`, `${c.name} / ${n}`] as [string, string])),
+      ] as [string, string][],
+      '',
+      (v: string) => {
+        if (!v) return
+        window.qqpet.openGame(v)
+        say(`[host]，打开了 ${v.replace(/^.*\//, '').replace(/\.swf$/, '')}~`)
+      },
+      'gold',
+    )),
+    note(`游戏库共 ${GAMES.reduce((n, c) => n + c.games.length, 0)} 个 Flash 游戏，覆盖 ${GAMES.map((c) => c.name).join('、')}。`),
   )
 
   out.push(
