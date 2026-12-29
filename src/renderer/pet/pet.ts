@@ -17,6 +17,7 @@ import { doctor, useItem, useItemQuietly } from './items'
 import { deliverMails } from './mail'
 import { Machine, type Pose } from './machine'
 import { rand } from './rand'
+import { god, lockFull } from '../dev'
 import { lookUrl, restPlan, SINGLE_FRAME_HOLD, walkUrl } from './router'
 import {
   activity,
@@ -331,7 +332,7 @@ function healthChanged(prev: number): void {
     return setTray('normal')
   }
   if (h === 0) {
-    if (save.settings.undying) return setInfo('health', 5)
+    if (save.settings.undying || god()) return setInfo('health', 5)
     speak({ s: DEAD.tolk, now: true }, 'dying', { start: () => machine.add({ a: 'die' }) })
     return setTray('dead')
   }
@@ -388,7 +389,13 @@ function tick(): void {
         if (stopped) speak({ c: 'state', s: MOOD_OUT[stopped], now: true }, 'speak')
       }
       // 作弊「冻结状态」: hunger, cleanliness and mood stay put.
-      if (!frozen()) {
+      if (lockFull()) {
+        const c = save.petComputedlInfo
+        setInfo('mood', c.moodMax)
+        setInfo('hunger', c.hungerMax)
+        setInfo('clean', c.cleanMax)
+        if (info.health > 0) setInfo('health', 5)
+      } else if (!frozen()) {
         setInfo('mood', Math.max(info.mood - moodRate * dt, 0))
         setInfo('hunger', Math.max(info.hunger - (rand(2, 3) + extra) * dt, 0))
         setInfo('clean', Math.max(info.clean - (rand(2, 3) + extra) * dt, 0))

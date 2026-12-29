@@ -1,3 +1,4 @@
+import { gameGod, god, noCost } from '../dev'
 import { windowView } from '../ui/window-view'
 import FRIES from './data/fries.json'
 import { earnYb, info, save, setInfo, update } from './store'
@@ -57,7 +58,7 @@ function load(): Pond {
 const pond = load()
 const store = (): void => update('saveJsonData', { fishs: JSON.stringify(pond) })
 const now = (): number => Math.floor(Date.now() / 1000)
-const ripe = (f: Fish): boolean => f.stage >= 3
+const ripe = (f: Fish): boolean => gameGod() || f.stage >= 3
 const ERROR = { result: 6, msg: '使用错误~~' }
 
 /** Stage 2 after one interval, ripe after two. */
@@ -117,7 +118,7 @@ function feed(id: number): Reply {
 // The SWF takes 20% off prices for pink diamond members; the price charged is the listed one.
 const shop = (): Reply => ({ fries: FRIES.map((f) => ({ ...f, price_yb: info.pinkDiamond ? f.price_yb / 0.8 : f.price_yb })), totalpage: 1 })
 
-export const pondCap = (): number => (info.pinkDiamond ? 5 : 3)
+export const pondCap = (): number => (god() ? 999 : info.pinkDiamond ? 5 : 3)
 
 export function pondRoom(): number {
   settle()
@@ -132,8 +133,8 @@ function buy(paytype: number, fryid: number, n = 1): Reply {
   if (!fry) return ERROR
   n = Math.min(Math.max(n | 0, 1), room)
   const cost = fry.price_yb * n
-  if (info.yb < cost) return { result: 1 }
-  setInfo('yb', info.yb - cost)
+  if (!noCost() && info.yb < cost) return { result: 1 }
+  if (!noCost()) setInfo('yb', info.yb - cost)
   const t = now()
   const base = Math.max(t, ...pond.fishs.map((f) => f.id + 1))
   for (let i = 0; i < n; i++) {

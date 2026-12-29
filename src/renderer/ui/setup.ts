@@ -15,6 +15,8 @@ import { pageZoom, windowDirectionAvailable } from './viewport'
 import { checkUpdate, ipcError, packReady } from './update'
 import { windowView } from './window-view'
 import { onCustodyChange } from '../pet/custody'
+import { devSection } from './dev-section'
+import { devFlag } from '../dev'
 import { btn, check, cheatSection, refreshLive, sweetSection } from './setup-sections'
 
 type Option = { label: string; title?: string } & (
@@ -399,6 +401,8 @@ const TABS: Tab[] = [
     ],
   },
   { label: '作弊', options: [], render: cheatSection },
+  // Debug builds ship a developer panel; 开发者模式 in the panel itself hides it again.
+  { label: '开发者', options: [], render: devSection },
   {
     label: 'AI',
     get options() {
@@ -467,7 +471,7 @@ export function openSetup(): void {
   const skin = (): void => void root?.classList.toggle('vip', Boolean(info.pinkDiamond))
   const draw = (): void => {
     skin()
-    const tabs = TABS.filter((t) => t.label !== '作弊' || s.cheatTab)
+    const tabs = TABS.filter((t) => (t.label !== '作弊' || s.cheatTab) && (t.label !== '开发者' || devFlag('devMode')))
     const current = tabs.find((t) => t.label === tab) ?? tabs[0]
     tab = current.label
     const pick = (label: string) => (): void => {

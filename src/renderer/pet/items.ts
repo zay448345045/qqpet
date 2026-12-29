@@ -5,11 +5,13 @@ import { DEAD, illOf } from './data/ills'
 import { addGood, hasGood, startTimed, takeGood } from './goods'
 import { speak } from './pet'
 import { emitEvent } from './said'
+import { noCost } from '../dev'
 import { activity, addInfo, info, save, setInfo } from './store'
 import { addCount, type Counter } from './tasks'
 
 /** Deducts 元宝; on shortage shows the original's alert and returns false. */
 export function pay(price: number): boolean {
+  if (noCost()) return true
   if (info.yb < price) {
     windowView({ msg: '抱歉您的余额不足' })
     return false
@@ -20,6 +22,7 @@ export function pay(price: number): boolean {
 
 /** Deducts 钻石; on shortage says so and returns false. */
 export function payDiamond(n: number): boolean {
+  if (noCost()) return true
   if (info.diamond < n) {
     windowView({ msg: `钻石不足，需要${n}颗，现在有${info.diamond}颗。每日签到、节日邮件都能得到钻石哦~` })
     return false

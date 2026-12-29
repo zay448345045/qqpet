@@ -1,3 +1,4 @@
+import { gameGod, rewardScale } from '../dev'
 import { speak } from '../pet/pet'
 import { busy, earnYb, info, playingDesk, refreshTray, save, setDeskGame, setInfo, setTray, stage } from '../pet/store'
 import { addCount } from '../pet/tasks'
@@ -95,9 +96,11 @@ function finish(): void {
 }
 
 function reward(w: Win): void {
-  const mood = Math.min(REWARD.mood, save.petComputedlInfo.moodMax - info.mood)
+  const mood = gameGod()
+    ? Math.max(0, save.petComputedlInfo.moodMax - info.mood)
+    : Math.min(REWARD.mood, save.petComputedlInfo.moodMax - info.mood)
   setInfo('mood', info.mood + mood)
-  const yb = earnYb(REWARD.yb)
+  const yb = earnYb(REWARD.yb * rewardScale())
   call(w, 'TICKLE_OnResult', [mood, yb])
 }
 
@@ -196,7 +199,11 @@ function open(name: string, parent: Win | null, swf: string, x: number, y: numbe
     () => {
       Object.assign(frame.contentWindow!, {
         API: api(win),
-        TICKLE_GetFeeling: guard(win, () => ({ feelNow: info.mood, feelTotal: save.petComputedlInfo.moodMax })),
+        TICKLE_GetFeeling: guard(win, () => ({
+          // 小游戏不死：心情条永远读满值，SWF 里不会因为掉心情而结束。
+          feelNow: gameGod() ? save.petComputedlInfo.moodMax : info.mood,
+          feelTotal: save.petComputedlInfo.moodMax,
+        })),
         TICKLE_SendAction: guard(win, () => reward(win)),
       })
       draggable(win, frame.contentDocument!)

@@ -1,3 +1,4 @@
+import { gameGod } from '../dev'
 import { aiOn, askAs } from '../pet/ai'
 import { dayText } from '../pet/calendar'
 import EXAM from '../pet/data/exam.json'
@@ -1084,7 +1085,8 @@ async function fight(id: string, t: Tactic): Promise<void> {
   const s = today()
   const [name, , about] = MONSTERS[id]
   const chance = odds(id, t)
-  const won = Math.random() < chance
+  // 小游戏不死：开发者模式下的岛屿战斗一律判定胜利。
+  const won = gameGod() || Math.random() < chance
   const e = won && s.errands.find((e) => e.kind === 'fight' && e.to === id && !e.got)
   if (e) e.got = 1
   if (won) s.wins++

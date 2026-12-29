@@ -1,0 +1,55 @@
+name: build-android2
+
+# 照抄 android.yml，默认构建 debug 分支并输出 -debug 命名的 APK，用于调试版本。
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: '选择构建的分支'
+        required: true
+        default: 'debug'
+
+jobs:
+  android:
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.branch }}
+          lfs: true
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+      - run: npm ci
+      - run: npm run typecheck && npm run build:android-web
+      - run: ./gradlew assembleDebug
+        working-directory: android
+      - run: |
+          version=$(node -p "require('./package.json').version")
+          mkdir dist
+          mv android/app/build/outputs/apk/debug/app-debug.apk "dist/QQPet-${version}-debug.apk"
+
+      - uses: softprops/action-gh-release@v3
+        with:
+          tag_name: debug-build-${{ github.run_number }}
+          target_commitish: ${{ inputs.branch }}
+          name: "Debug Build#${{ github.run_number }}"
+          prerelease: true
+          overwrite_files: true
+          body: |
+            ### 构建信息
+            - **安卓壳分支**: `${{ github.event.inputs.branch }}`
+            - **构建时间**: ${{ github.run_started_at }}
+            Commit: ${{ github.sha }}
+          files:  |
+                **/*.apk
+          fail_on_unmatched_files: true
+          draft: true
