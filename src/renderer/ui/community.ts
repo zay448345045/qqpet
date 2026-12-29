@@ -19,8 +19,12 @@ const UIN = 66666666
 /** 小艾旁边：草地/邮筒/长椅。1270,1020 是空沙滩，镜头跟过去就是一片白。 */
 const PLAZA = { x: 800, y: 620 }
 const DEAD = { x: 1270, y: 1020 }
-/** Scenes whose tiles we have. 风语广场 (22) lost its bottom row, so its SceneConfig is cut to 9 rows. */
-const SCENES = new Set([3, 5, 7, 8, 13, 15, 16, 18, 20, 21, 22, 23, 26, 27, 29, 30, 31, 32])
+/**
+ * Scenes we let the player enter: every SceneConfig we ship, including 企鹅镇 (6) and
+ * 瓦里步行街 (4, 28) which debug builds open on purpose even when their tiles are thin.
+ * 风语广场 (22) lost its bottom row, so its SceneConfig is cut to 9 rows.
+ */
+const SCENES = new Set([3, 4, 5, 6, 7, 8, 13, 15, 16, 18, 20, 21, 22, 23, 26, 27, 28, 29, 30, 31, 32])
 /** 夏帕海岸/粉钻雪山 were rebuilt as 24/25 (no tiles in the dump), yet 竞技场/粉钻雪山/度假村 exits already point there. */
 const ALIAS: Record<number, number> = { 24: 3, 25: 5 }
 const SPAWN: Record<number, { x: number; y: number }> = {
@@ -277,6 +281,7 @@ async function loadNav(scene: number): Promise<void> {
     return
   }
   nav = null
+  try {
   const text = await (await fetch(`${BASE}${file(RES.SceneConfigure, scene, 'Config.xml')}`)).text()
   const size = text.match(/<SceneModel[^>]*\sw="(\d+)"\s+h="(\d+)"/)
   const path = text.match(/<Navigator[\s\S]*?<Path value="([^"]+)"/)
@@ -298,6 +303,10 @@ async function loadNav(scene: number): Promise<void> {
   }
   nav = { w: c.width, h: c.height, sw: Number(size[1]), sh: Number(size[2]), walk }
   navs[scene] = nav
+  } catch {
+    // 缺导航图 (企鹅镇 nav_V69 等)：不阻断进场景，寻路降级为直线。
+    nav = null
+  }
 }
 
 function loadSpot(): Spot {
@@ -394,7 +403,9 @@ function zoneRows(region: unknown): Row[] {
 
 /** Offline there is no server to pick the arrival point: land at the NPC in `scene` that portals back to `from`. */
 async function portal(scene: number, from: number): Promise<{ x: number; y: number } | null> {
-  const text = await (await fetch(`${BASE}${file(RES.NPCConfigure, scene, 'NpcList.xml')}`)).text()
+  const text = await fetch(`${BASE}${file(RES.NPCConfigure, scene, 'NpcList.xml')}`)
+    .then((r) => (r.ok ? r.text() : ''))
+    .catch(() => '')
   for (const [, attrs, body] of text.matchAll(/<Npc\s([^>]*)>([\s\S]*?)<\/Npc>/g)) {
     const to = Number(body.match(/"enterScene">\s*<Param name="id">(\d+)</)?.[1])
     if ((ALIAS[to] ?? to) !== from) continue

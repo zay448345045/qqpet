@@ -52,4 +52,4 @@ jobs:
           files:  |
                 **/*.apk
           fail_on_unmatched_files: true
-          draft: true
+          draft: false
